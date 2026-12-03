@@ -27,3 +27,31 @@ Deploy an isolated cloud-based Ubuntu Linux server from a Chromebook, apply base
 
 ### Proof
 ![Lab 01 Nmap Scan](lab01-nmap-port-scan.png)
+
+
+---
+
+## Lab 02: Simulated SSH Brute-Force & Linux Auth Log Investigation
+
+### Objective
+Simulate unauthorized SSH login attempts safely over loopback (`127.0.0.1`) and investigate `/var/log/auth.log` to identify targeted accounts, invalid user probes, and source IP attack volume.
+
+### Architecture & Environment
+* **Client Device:** Google Chromebook (ChromeOS) via browser-based SSH
+* **Cloud Platform:** Google Cloud Platform (Compute Engine — `ubuntu-sec-lab`)
+* **Target Log File:** `/var/log/auth.log` (Ubuntu 24.04 LTS)
+* **Analysis Tools:** `grep`, `awk`, `sort`, `uniq`
+
+### Key Steps & Findings
+1. **Controlled Test Setup:** Created a temporary `labtarget` account and scoped password authentication strictly to `Match Address 127.0.0.1` so external network exposure remained locked down.
+2. **Brute-Force Simulation:** Executed repeated failed SSH login attempts against a valid test user (`labtarget`) and a non-existent privileged account (`admin`).
+3. **Log Triage & Correlation:** Filtered `/var/log/auth.log` for `"Failed password"` and `"Invalid user"` events, confirming UTC timestamps, targeted usernames, and aggregating total failed attempts by source IP (`127.0.0.1`).
+4. **Post-Lab Hardening & Teardown:** Removed the temporary SSH override config, restarted the `ssh` daemon, deleted the `labtarget` user, and stopped the VM instance.
+
+### Security Takeaways & Lessons Learned
+* **Distinguishing Probe Types:** Separating `Invalid user` entries (attacker enumerating common names like `admin`) from `Failed password` entries against real accounts helps Tier 1 SOC analysts prioritize compromised-credential risk.
+* **Least Privilege & Hygiene:** Restricting test rules to `127.0.0.1` and cleaning up temporary accounts immediately prevents configuration drift—mirroring strict change control in manufacturing operations.
+
+### Proof
+![Lab 02 SSH Log Investigation Part 1](lab02-ssh-log-investigation-1.png)
+![Lab 02 SSH Log Investigation Part 2](lab02-ssh-log-investigation-2.png)
