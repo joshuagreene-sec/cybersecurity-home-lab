@@ -55,3 +55,32 @@ Simulate unauthorized SSH login attempts safely over loopback (`127.0.0.1`) and 
 ### Proof
 ![Lab 02 SSH Log Investigation Part 1](lab02-ssh-log-investigation-1.png)
 ![Lab 02 SSH Log Investigation Part 2](lab02-ssh-log-investigation-2.png)
+
+
+---
+
+## Lab 03: Host Firewall Hardening (UFW) & Automated Intrusion Prevention (Fail2Ban)
+
+### Objective
+Configure a default-deny host firewall using UFW and deploy Fail2Ban to monitor `/var/log/auth.log` and automatically ban IP addresses after repeated failed SSH login attempts.
+
+### Architecture & Environment
+* **Client Device:** Google Chromebook (ChromeOS) via browser-based SSH
+* **Cloud Platform:** Google Cloud Platform (Compute Engine — `ubuntu-sec-lab`)
+* **Operating System:** Ubuntu 24.04 LTS (`x86_64`)
+* **Security Controls:** UFW (Uncomplicated Firewall), Fail2Ban (`sshd` jail)
+
+### Key Steps & Findings
+1. **Host Firewall Hardening (UFW):** Installed `ufw`, configured a default-deny incoming policy (`ufw default deny incoming`), allowed outbound traffic, explicitly permitted `OpenSSH` (`22/tcp`) and loopback (`lo`) traffic prior to activation to prevent administrative lockout, and verified `Status: active`.
+2. **Intrusion Prevention Setup (Fail2Ban):** Installed `fail2ban` and configured `/etc/fail2ban/jail.local` to poll `/var/log/auth.log` with `maxretry = 3`, `findtime = 10m`, and `bantime = 10m`.
+3. **Log-Driven Troubleshooting (`ignoreself`):** During loopback testing, inspected `/var/log/fail2ban.log` and identified `Ignore 127.0.0.1 by ignoreself rule` blocking test triggers; temporarily set `ignoreself = false` to safely validate detection behavior.
+4. **Automated Ban Verification:** Executed 3 failed SSH password attempts against `labtarget@127.0.0.1` and confirmed Fail2Ban recorded `Total failed: 3` and placed `127.0.0.1` into the active `sshd` ban list (`Currently banned: 1`).
+5. **Post-Lab Remediation & Cleanup:** Unbanned the test IP, restored `ignoreself = true` and `ignoreip = 127.0.0.1/8 ::1`, removed temporary SSH overrides and the `labtarget` account, and stopped the VM instance.
+
+### Security Takeaways & Lessons Learned
+* **Defense-in-Depth:** Combining a default-deny host firewall with automated log-based IP banning shields essential remote administration ports from brute-force attacks.
+* **Service Log Verification:** Inspecting `/var/log/fail2ban.log` quickly isolated Fail2Ban's default `ignoreself` rule when loopback tests did not trigger a ban—mirroring root-cause fault isolation in industrial process systems.
+* **OS & Service Nuances (Ubuntu 24.04):** Verified how `sshd_config.d` file precedence, PAM multi-prompt grouping, and polling `/var/log/auth.log` affect brute-force detection rules in modern Linux environments.
+
+### Proof
+![Lab 03 UFW and Fail2Ban](lab03-ufw-fail2ban.png)
